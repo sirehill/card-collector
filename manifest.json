@@ -2,7 +2,7 @@
   "name": "Card Collector",
   "short_name": "Cards",
   "description": "Walk steps, earn card packs, collect rare cards",
-  "start_url": "/",
+  "start_url": "/card-collector/",
   "display": "standalone",
   "background_color": "#1a1730",
   "theme_color": "#1a1730",
