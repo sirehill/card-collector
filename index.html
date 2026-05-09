@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Card Collector"/>
+<meta name="theme-color" content="#1a1730"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.svg"/>
+<title>Card Collector</title>
+<style>
+:root {
+  --purple: #534AB7;
+  --purple-light: #EEEDFE;
+  --purple-mid: #AFA9EC;
+  --purple-dark: #3C3489;
+  --gold: #EF9F27;
+  --gold-light: #FAC775;
+  --bg: #1a1730;
+  --bg2: #221e3a;
+  --bg3: #2c2850;
+  --border: rgba(175,169,236,0.2);
+  --text: #e8e6f8;
+  --text-muted: rgba(232,230,248,0.55);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body { font-family: -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text); }
+
+/* Layout */
+.app { display: flex; flex-direction: column; height: 100dvh; padding-top: var(--safe-top); }
+.screen { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+.screen.active { display: flex; }
+
+/* Tab bar */
+.tabbar { display: flex; background: var(--bg2); border-top: 0.5px solid var(--border); padding-bottom: var(--safe-bottom); flex-shrink: 0; }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 0 8px; cursor: pointer; border: none; background: none; color: var(--text-muted); font-size: 10px; letter-spacing: 0.03em; transition: color 0.15s; }
+.tab.active { color: var(--purple-mid); }
+.tab svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Header */
+.header { padding: 16px 20px 12px; flex-shrink: 0; }
+.header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+.header p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+/* Scroll area */
+.scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 20px 16px; }
+
+/* Steps card */
+.steps-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 20px; padding: 20px; margin-bottom: 16px; }
+.steps-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+.steps-count { font-size: 48px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+.steps-count span { font-size: 16px; font-weight: 400; color: var(--text-muted); margin-left: 4px; }
+.steps-goal { font-size: 12px; color: var(--text-muted); text-align: right; line-height: 1.5; }
+.steps-goal strong { display: block; font-size: 20px; font-weight: 600; color: var(--text); }
+.progress-track { height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; margin-bottom: 12px; }
+.progress-fill { height: 100%; border-radius: 4px; background: var(--purple); transition: width 0.4s cubic-bezier(0.4,0,0.2,1); }
+.steps-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+.update-row { display: flex; gap: 10px; margin-top: 16px; }
+.steps-input { flex: 1; background: rgba(255,255,255,0.06); border: 0.5px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 16px; color: var(--text); outline: none; -webkit-appearance: none; }
+.steps-input::placeholder { color: var(--text-muted); }
+.steps-input:focus { border-color: var(--purple-mid); }
+.update-btn { background: var(--purple); color: white; border: none; border-radius: 12px; padding: 12px 18px; font-size: 15px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.update-btn:active { opacity: 0.8; transform: scale(0.97); }
+
+/* Pack card */
+.pack-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 20px; padding: 20px; margin-bottom: 16px; }
+.pack-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.pack-header h2 { font-size: 16px; font-weight: 600; }
+.packs-badge { background: var(--purple); color: white; font-size: 13px; font-weight: 600; padding: 4px 12px; border-radius: 999px; }
+.pack-visual { display: flex; justify-content: center; margin-bottom: 16px; }
+.pack-stack { position: relative; width: 100px; height: 140px; }
+.pack-layer { position: absolute; width: 100px; height: 140px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.pack-layer:nth-child(1) { background: #3C3489; border: 1.5px solid #7F77DD; transform: rotate(-6deg) translate(-5px, 4px); }
+.pack-layer:nth-child(2) { background: #4340a0; border: 1.5px solid #9087dd; transform: rotate(-2deg) translate(-2px, 2px); }
+.pack-layer:nth-child(3) { background: var(--purple); border: 1.5px solid var(--purple-mid); }
+.pack-symbol { font-size: 32px; }
+.pack-lbl { font-size: 9px; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.1em; }
+.pack-info { text-align: center; }
+.pack-info p { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
+.open-btn { width: 100%; padding: 14px; font-size: 16px; font-weight: 600; background: var(--purple); color: white; border: none; border-radius: 14px; cursor: pointer; transition: opacity 0.15s; }
+.open-btn:disabled { opacity: 0.3; }
+.open-btn:not(:disabled):active { opacity: 0.8; transform: scale(0.98); }
+
+/* Reveal overlay */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 24px; }
+.overlay.show { display: flex; }
+.overlay-title { font-size: 18px; font-weight: 600; color: var(--text); }
+.cards-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.tcg { width: 100px; height: 145px; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; border: 2px solid transparent; opacity: 0; position: relative; }
+.tcg.revealed { animation: cardPop 0.45s cubic-bezier(0.4,0,0.2,1) both; }
+@keyframes cardPop { from { transform: scale(0.5) translateY(30px) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.tcg.common { background: #c8c5bc; border-color: #888780; }
+.tcg.rare { background: linear-gradient(135deg,#a8c8f0,#b5d4f4,#c8e0f8); border-color: #378ADD; box-shadow: 0 0 14px 4px rgba(55,138,221,.5); }
+.tcg.epic { background: linear-gradient(135deg,#c0bcf0,#CECBF6,#dedad8); border-color: #7F77DD; box-shadow: 0 0 18px 5px rgba(127,119,221,.6); }
+.tcg.legendary { background: linear-gradient(135deg,#f5c060,#FAC775,#fde8a0); border-color: #EF9F27; box-shadow: 0 0 24px 8px rgba(239,162,39,.7); animation: cardPop 0.45s cubic-bezier(0.4,0,0.2,1) both, legendPulse 1.8s ease-in-out infinite; }
+@keyframes legendPulse { 0%,100% { box-shadow: 0 0 22px 8px rgba(239,162,39,.7); } 50% { box-shadow: 0 0 36px 14px rgba(255,200,50,.9); } }
+.tcg::before { content: ''; position: absolute; inset: 0; border-radius: 8px; opacity: 0; pointer-events: none; z-index: 2; }
+.tcg.rare::before { background: linear-gradient(105deg,transparent 20%,rgba(120,200,255,.35) 50%,transparent 80%); animation: foil 2.4s ease-in-out infinite; }
+.tcg.epic::before { background: linear-gradient(105deg,transparent 10%,rgba(180,140,255,.3) 50%,transparent 90%); animation: foil 2s ease-in-out infinite; }
+.tcg.legendary::before { background: linear-gradient(105deg,transparent 5%,rgba(255,220,80,.25) 50%,transparent 95%); animation: foil 1.6s ease-in-out infinite; }
+@keyframes foil { 0%,100% { opacity:0; transform:translateX(-80%); } 50% { opacity:1; transform:translateX(80%); } }
+.tcg-hdr { padding: 5px 7px 3px; display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 3; }
+.tcg-name { font-size: 8px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 66px; }
+.common .tcg-name { color: #2C2C2A; } .rare .tcg-name { color: #042C53; } .epic .tcg-name { color: #26215C; } .legendary .tcg-name { color: #412402; }
+.tcg-cost { width: 15px; height: 15px; border-radius: 50%; font-size: 8px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.common .tcg-cost { background: #888780; color: white; } .rare .tcg-cost { background: #378ADD; color: white; } .epic .tcg-cost { background: #7F77DD; color: white; } .legendary .tcg-cost { background: #EF9F27; color: white; }
+.tcg-art { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 38px; background: rgba(255,255,255,0.22); margin: 0 4px; border-radius: 4px; position: relative; z-index: 3; }
+.tcg-ftr { padding: 3px 7px 5px; position: relative; z-index: 3; }
+.tcg-bar { height: 3px; border-radius: 2px; margin-bottom: 3px; }
+.common .tcg-bar { background: #888780; } .rare .tcg-bar { background: #378ADD; } .epic .tcg-bar { background: #7F77DD; } .legendary .tcg-bar { background: #EF9F27; }
+.tcg-rlbl { font-size: 7px; text-transform: uppercase; letter-spacing: 0.08em; }
+.common .tcg-rlbl { color: #444441; } .rare .tcg-rlbl { color: #0C447C; } .epic .tcg-rlbl { color: #3C3489; } .legendary .tcg-rlbl { color: #633806; }
+
+.collect-btn { padding: 14px 40px; font-size: 16px; font-weight: 600; background: var(--purple); color: white; border: none; border-radius: 14px; cursor: pointer; opacity: 0; transition: opacity 0.4s; }
+.collect-btn.show { opacity: 1; }
+.collect-btn:active { opacity: 0.8; transform: scale(0.97); }
+
+/* Stats card */
+.stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.stat-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 16px; padding: 14px 16px; }
+.stat-label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+.stat-val { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+.stat-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* Collection screen */
+.coll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 10px; }
+.coll-tcg { aspect-ratio: 100/145; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; border: 1.5px solid transparent; position: relative; }
+.coll-tcg.common { background: #c8c5bc; border-color: #888780; }
+.coll-tcg.rare { background: linear-gradient(135deg,#a8c8f0,#b5d4f4,#c8e0f8); border-color: #378ADD; box-shadow: 0 0 8px 2px rgba(55,138,221,.3); }
+.coll-tcg.epic { background: linear-gradient(135deg,#c0bcf0,#CECBF6,#dedad8); border-color: #7F77DD; box-shadow: 0 0 10px 3px rgba(127,119,221,.45); }
+.coll-tcg.legendary { background: linear-gradient(135deg,#f5c060,#FAC775,#fde8a0); border-color: #EF9F27; box-shadow: 0 0 14px 5px rgba(239,162,39,.5); }
+.coll-tcg::before { content: ''; position: absolute; inset: 0; border-radius: 8px; opacity: 0; pointer-events: none; z-index: 2; }
+.coll-tcg.rare::before { background: linear-gradient(105deg,transparent 20%,rgba(120,200,255,.3) 50%,transparent 80%); animation: foil 2.4s ease-in-out infinite; }
+.coll-tcg.epic::before { background: linear-gradient(105deg,transparent 10%,rgba(180,140,255,.3) 50%,transparent 90%); animation: foil 2s ease-in-out infinite; }
+.coll-tcg.legendary::before { background: linear-gradient(105deg,transparent 5%,rgba(255,220,80,.3) 50%,transparent 95%); animation: foil 1.6s ease-in-out infinite; }
+.coll-h { padding: 4px 6px 2px; display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 3; }
+.coll-n { font-size: 7px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 56px; }
+.common .coll-n { color: #2C2C2A; } .rare .coll-n { color: #042C53; } .epic .coll-n { color: #26215C; } .legendary .coll-n { color: #412402; }
+.coll-a { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 24px; background: rgba(255,255,255,0.22); margin: 0 3px; border-radius: 3px; position: relative; z-index: 3; }
+.coll-f { padding: 2px 6px 4px; position: relative; z-index: 3; }
+.coll-rb { height: 2px; border-radius: 1px; margin-bottom: 2px; }
+.common .coll-rb { background: #888780; } .rare .coll-rb { background: #378ADD; } .epic .coll-rb { background: #7F77DD; } .legendary .coll-rb { background: #EF9F27; }
+.coll-row2 { display: flex; justify-content: space-between; align-items: center; }
+.coll-rl { font-size: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+.common .coll-rl { color: #444441; } .rare .coll-rl { color: #0C447C; } .epic .coll-rl { color: #3C3489; } .legendary .coll-rl { color: #633806; }
+.coll-cnt { font-size: 8px; font-weight: 600; background: rgba(0,0,0,0.12); border-radius: 3px; padding: 1px 4px; }
+.common .coll-cnt { color: #2C2C2A; } .rare .coll-cnt { color: #042C53; } .epic .coll-cnt { color: #26215C; } .legendary .coll-cnt { color: #412402; }
+.empty-state { text-align: center; padding: 48px 24px; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+.empty-state .big { font-size: 48px; margin-bottom: 12px; }
+
+/* Toast */
+.toast { position: fixed; top: calc(var(--safe-top) + 16px); left: 50%; transform: translateX(-50%); background: var(--purple); color: white; font-size: 13px; font-weight: 500; padding: 8px 18px; border-radius: 999px; opacity: 0; transition: opacity 0.2s; pointer-events: none; white-space: nowrap; z-index: 200; }
+.toast.show { opacity: 1; }
+
+/* Install banner */
+.install-banner { margin: 0 20px 16px; background: var(--bg2); border: 0.5px solid var(--border); border-radius: 16px; padding: 14px 16px; display: flex; gap: 12px; align-items: center; }
+.install-banner.hidden { display: none; }
+.install-icon { font-size: 28px; flex-shrink: 0; }
+.install-text { flex: 1; }
+.install-text strong { font-size: 13px; font-weight: 600; display: block; margin-bottom: 2px; }
+.install-text span { font-size: 12px; color: var(--text-muted); }
+.install-dismiss { background: none; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; padding: 4px; }
+
+@keyframes packBounce { 0%,100% { transform: rotate(0) scale(1); } 25% { transform: rotate(-3deg) scale(1.04); } 75% { transform: rotate(3deg) scale(1.04); } }
+@keyframes packReady { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.pack-stack.bounce { animation: packBounce 0.2s ease; }
+.pack-stack.ready { animation: packReady 1s ease-in-out infinite; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HOME SCREEN -->
+  <div class="screen active" id="screen-home">
+    <div class="header">
+      <h1>✦ Card Collector</h1>
+      <p id="date-label">Today</p>
+    </div>
+
+    <!-- Install banner (shown in browser, hidden when installed) -->
+    <div class="install-banner" id="install-banner">
+      <div class="install-icon">📲</div>
+      <div class="install-text">
+        <strong>Install on your iPhone</strong>
+        <span>Tap Share → Add to Home Screen</span>
+      </div>
+      <button class="install-dismiss" onclick="dismissInstall()">×</button>
+    </div>
+
+    <div class="scroll">
+      <!-- Steps card -->
+      <div class="steps-card">
+        <div class="steps-top">
+          <div>
+            <div class="steps-count" id="steps-display">0 <span>steps</span></div>
+          </div>
+          <div class="steps-goal">
+            <span>Daily goal</span>
+            <strong id="goal-display">10,000</strong>
+          </div>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+        <div class="steps-meta">
+          <span id="packs-earned-label">0 packs earned today</span>
+          <span id="pct-label">0%</span>
+        </div>
+        <div class="update-row">
+          <input class="steps-input" id="steps-input" type="number" inputmode="numeric" placeholder="Enter today's steps…" min="0" max="99999"/>
+          <button class="update-btn" onclick="updateSteps()">Update</button>
+        </div>
+      </div>
+
+      <!-- Pack card -->
+      <div class="pack-card">
+        <div class="pack-header">
+          <h2>Card Packs</h2>
+          <div class="packs-badge" id="packs-badge">0 packs</div>
+        </div>
+        <div class="pack-visual">
+          <div class="pack-stack" id="pack-stack">
+            <div class="pack-layer"><div class="pack-symbol">✦</div><div class="pack-lbl">pack</div></div>
+            <div class="pack-layer"><div class="pack-symbol">✦</div><div class="pack-lbl">pack</div></div>
+            <div class="pack-layer"><div class="pack-symbol">✦</div><div class="pack-lbl">pack</div></div>
+          </div>
+        </div>
+        <div class="pack-info">
+          <p id="pack-info-text">Walk 3,000 steps to earn your first pack</p>
+          <button class="open-btn" id="open-btn" onclick="openPack()" disabled>Open a pack</button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Total steps</div>
+          <div class="stat-val" id="stat-total-steps">0</div>
+          <div class="stat-sub">all time</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Cards owned</div>
+          <div class="stat-val" id="stat-cards">0</div>
+          <div class="stat-sub">in collection</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Packs opened</div>
+          <div class="stat-val" id="stat-packs-opened">0</div>
+          <div class="stat-sub">all time</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Legendaries</div>
+          <div class="stat-val" id="stat-legendaries">0</div>
+          <div class="stat-sub" id="stat-leg-pct">0% of pulls</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COLLECTION SCREEN -->
+  <div class="screen" id="screen-collection">
+    <div class="header">
+      <h1>Collection</h1>
+      <p id="coll-subtitle">0 unique cards</p>
+    </div>
+    <div class="scroll">
+      <div class="coll-grid" id="coll-grid">
+        <div class="empty-state" style="grid-column:1/-1">
+          <div class="big">🃏</div>
+          Walk some steps and open packs to start your collection
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab bar -->
+  <div class="tabbar">
+    <button class="tab active" id="tab-home" onclick="switchTab('home')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Home
+    </button>
+    <button class="tab" id="tab-collection" onclick="switchTab('collection')">
+      <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      Collection
+    </button>
+  </div>
+</div>
+
+<!-- Card reveal overlay -->
+<div class="overlay" id="overlay">
+  <div class="overlay-title" id="overlay-title">Pack opened!</div>
+  <div class="cards-row" id="cards-row"></div>
+  <button class="collect-btn" id="collect-btn" onclick="collectCards()">Add to collection</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CARDS = [
+  {name:'Shadow Fox',icon:'🦊',rarity:'epic'},
+  {name:'Iron Turtle',icon:'🐢',rarity:'common'},
+  {name:'Storm Eagle',icon:'🦅',rarity:'rare'},
+  {name:'Crystal Wolf',icon:'🐺',rarity:'legendary'},
+  {name:'Flame Crab',icon:'🦀',rarity:'common'},
+  {name:'Frost Bear',icon:'🐻',rarity:'rare'},
+  {name:'Neon Octopus',icon:'🐙',rarity:'epic'},
+  {name:'Solar Dragon',icon:'🐉',rarity:'legendary'},
+  {name:'Mud Frog',icon:'🐸',rarity:'common'},
+  {name:'Tide Shark',icon:'🦈',rarity:'rare'},
+  {name:'Lava Snail',icon:'🐌',rarity:'common'},
+  {name:'Thunder Cat',icon:'🐱',rarity:'epic'},
+  {name:'Pixel Deer',icon:'🦌',rarity:'rare'},
+  {name:'Cloud Rabbit',icon:'🐇',rarity:'common'},
+  {name:'Void Hawk',icon:'🦉',rarity:'epic'},
+  {name:'Ember Horse',icon:'🐴',rarity:'common'},
+];
+const WEIGHTS = {common:55,rare:28,epic:13,legendary:4};
+const COST = {common:'1',rare:'2',epic:'3',legendary:'5'};
+const REVEAL_DELAY = {common:600,rare:900,epic:1200,legendary:1600};
+const STEPS_PER_PACK = 3000;
+const DAILY_GOAL = 10000;
+
+let state = {
+  todaySteps: 0,
+  todayDate: '',
+  packsAvailable: 0,
+  packsOpenedToday: 0,
+  totalStepsAllTime: 0,
+  totalPacksOpened: 0,
+  collection: {},
+  installedBannerDismissed: false,
+};
+let pendingCards = [];
+let revealing = false;
+
+function save() { try { localStorage.setItem('cc_state', JSON.stringify(state)); } catch(e) {} }
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem('cc_state') || 'null');
+    if (d) state = {...state, ...d};
+  } catch(e) {}
+}
+
+function todayStr() {
+  return new Date().toLocaleDateString('en-CA');
+}
+
+function checkDayRollover() {
+  const today = todayStr();
+  if (state.todayDate !== today) {
+    state.todayDate = today;
+    state.todaySteps = 0;
+    state.packsOpenedToday = 0;
+    save();
+  }
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function pickCard() {
+  const pool = [];
+  CARDS.forEach(c => { for (let i = 0; i < WEIGHTS[c.rarity]; i++) pool.push(c); });
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function updateSteps() {
+  const val = parseInt(document.getElementById('steps-input').value, 10);
+  if (isNaN(val) || val < 0) return;
+  const prev = state.todaySteps;
+  state.todaySteps = Math.min(val, 99999);
+  const prevPacks = Math.floor(prev / STEPS_PER_PACK);
+  const newPacks = Math.floor(state.todaySteps / STEPS_PER_PACK);
+  const earned = Math.max(0, newPacks - prevPacks);
+  if (earned > 0) {
+    state.packsAvailable += earned;
+    state.totalStepsAllTime += Math.max(0, state.todaySteps - prev);
+    toast(earned === 1 ? '🎉 Pack earned!' : `🎉 ${earned} packs earned!`);
+    animatePack('bounce');
+  } else {
+    state.totalStepsAllTime += Math.max(0, state.todaySteps - prev);
+  }
+  document.getElementById('steps-input').value = '';
+  document.getElementById('steps-input').blur();
+  save();
+  render();
+}
+
+function animatePack(type) {
+  const stack = document.getElementById('pack-stack');
+  stack.classList.remove('bounce', 'ready');
+  void stack.offsetWidth;
+  stack.classList.add(type);
+  if (type === 'bounce') setTimeout(() => stack.classList.remove('bounce'), 250);
+}
+
+function openPack() {
+  if (state.packsAvailable < 1 || revealing) return;
+  state.packsAvailable--;
+  state.totalPacksOpened++;
+  const cards = [pickCard(), pickCard(), pickCard()];
+  pendingCards = cards;
+  save();
+  render();
+  showReveal(cards);
+}
+
+function showReveal(cards) {
+  revealing = true;
+  const overlay = document.getElementById('overlay');
+  const row = document.getElementById('cards-row');
+  const btn = document.getElementById('collect-btn');
+  const title = document.getElementById('overlay-title');
+  row.innerHTML = '';
+  btn.classList.remove('show');
+  title.textContent = 'Opening pack…';
+  overlay.classList.add('show');
+
+  let acc = 400;
+  cards.forEach((card, i) => {
+    const el = document.createElement('div');
+    el.className = `tcg ${card.rarity}`;
+    el.innerHTML = `
+      <div class="tcg-hdr">
+        <span class="tcg-name">${card.name}</span>
+        <span class="tcg-cost">${COST[card.rarity]}</span>
+      </div>
+      <div class="tcg-art">${card.icon}</div>
+      <div class="tcg-ftr">
+        <div class="tcg-bar"></div>
+        <div class="tcg-rlbl">${card.rarity}</div>
+      </div>`;
+    row.appendChild(el);
+    setTimeout(() => {
+      el.classList.add('revealed');
+      if (i === cards.length - 1) {
+        setTimeout(() => {
+          btn.classList.add('show');
+          revealing = false;
+          const hasLeg = cards.some(c => c.rarity === 'legendary');
+          const hasEpic = cards.some(c => c.rarity === 'epic');
+          title.textContent = hasLeg ? '⚡ Legendary!' : hasEpic ? '✨ Epic card!' : 'Pack opened!';
+        }, 600);
+      }
+    }, acc);
+    acc += REVEAL_DELAY[card.rarity];
+  });
+}
+
+function collectCards() {
+  pendingCards.forEach(c => {
+    if (!state.collection[c.name]) state.collection[c.name] = {icon:c.icon, rarity:c.rarity, count:0};
+    state.collection[c.name].count++;
+  });
+  pendingCards = [];
+  save();
+  render();
+  document.getElementById('overlay').classList.remove('show');
+}
+
+function render() {
+  const pct = Math.min(100, Math.round(state.todaySteps / DAILY_GOAL * 100));
+  const packsEarnedToday = Math.floor(state.todaySteps / STEPS_PER_PACK);
+  const stepsToNextPack = STEPS_PER_PACK - (state.todaySteps % STEPS_PER_PACK);
+
+  document.getElementById('steps-display').innerHTML = `${state.todaySteps.toLocaleString()} <span>steps</span>`;
+  document.getElementById('goal-display').textContent = DAILY_GOAL.toLocaleString();
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('packs-earned-label').textContent = `${packsEarnedToday} pack${packsEarnedToday !== 1 ? 's' : ''} earned today`;
+  document.getElementById('pct-label').textContent = pct + '%';
+  document.getElementById('packs-badge').textContent = `${state.packsAvailable} pack${state.packsAvailable !== 1 ? 's' : ''}`;
+  document.getElementById('date-label').textContent = new Date().toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'});
+
+  const openBtn = document.getElementById('open-btn');
+  openBtn.disabled = state.packsAvailable < 1;
+  openBtn.textContent = state.packsAvailable > 0
+    ? `Open a pack (${state.packsAvailable} ready)`
+    : `Open a pack`;
+
+  const packInfo = document.getElementById('pack-info-text');
+  if (state.packsAvailable > 0) {
+    packInfo.textContent = `${state.packsAvailable} pack${state.packsAvailable !== 1 ? 's' : ''} ready to open!`;
+    animatePack('ready');
+  } else {
+    packInfo.textContent = `${stepsToNextPack.toLocaleString()} more steps to next pack`;
+  }
+
+  // Stats
+  const totalCards = Object.values(state.collection).reduce((s, c) => s + c.count, 0);
+  const uniqueCards = Object.keys(state.collection).length;
+  const legendaries = Object.values(state.collection).filter(c => c.rarity === 'legendary').reduce((s, c) => s + c.count, 0);
+  const legPct = totalCards > 0 ? Math.round(legendaries / totalCards * 100) : 0;
+  document.getElementById('stat-total-steps').textContent = state.totalStepsAllTime.toLocaleString();
+  document.getElementById('stat-cards').textContent = totalCards.toLocaleString();
+  document.getElementById('stat-packs-opened').textContent = state.totalPacksOpened.toLocaleString();
+  document.getElementById('stat-legendaries').textContent = legendaries;
+  document.getElementById('stat-leg-pct').textContent = `${legPct}% of pulls`;
+
+  // Collection
+  document.getElementById('coll-subtitle').textContent = `${uniqueCards} unique card${uniqueCards !== 1 ? 's' : ''}`;
+  renderCollection();
+
+  // Install banner
+  const isInstalled = window.navigator.standalone === true;
+  const banner = document.getElementById('install-banner');
+  if (isInstalled || state.installedBannerDismissed) {
+    banner.classList.add('hidden');
+  }
+}
+
+function renderCollection() {
+  const grid = document.getElementById('coll-grid');
+  const entries = Object.entries(state.collection);
+  if (!entries.length) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="big">🃏</div>Walk some steps and open packs to start your collection</div>';
+    return;
+  }
+  const order = ['legendary','epic','rare','common'];
+  entries.sort((a,b) => order.indexOf(a[1].rarity) - order.indexOf(b[1].rarity));
+  grid.innerHTML = entries.map(([name, {icon, rarity, count}]) => `
+    <div class="coll-tcg ${rarity}">
+      <div class="coll-h"><span class="coll-n">${name}</span></div>
+      <div class="coll-a">${icon}</div>
+      <div class="coll-f">
+        <div class="coll-rb"></div>
+        <div class="coll-row2">
+          <span class="coll-rl">${rarity}</span>
+          <span class="coll-cnt">×${count}</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('screen-' + tab).classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+function dismissInstall() {
+  state.installedBannerDismissed = true;
+  save();
+  document.getElementById('install-banner').classList.add('hidden');
+}
+
+// Enter key on steps input
+document.getElementById('steps-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') updateSteps();
+});
+
+// Service worker registration
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+load();
+checkDayRollover();
+render();
+
+// Auto-rollover check every minute
+setInterval(() => { checkDayRollover(); render(); }, 60000);
+</script>
+</body>
+</html>

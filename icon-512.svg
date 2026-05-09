@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#1a1730"/>
+  <rect x="144" y="100" width="224" height="312" rx="28" fill="#3C3489" stroke="#7F77DD" stroke-width="4" transform="rotate(-6 256 256)"/>
+  <rect x="144" y="100" width="224" height="312" rx="28" fill="#4340a0" stroke="#9087dd" stroke-width="4" transform="rotate(-2 256 256)"/>
+  <rect x="144" y="100" width="224" height="312" rx="28" fill="#534AB7" stroke="#AFA9EC" stroke-width="4"/>
+  <text x="256" y="290" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="140" fill="white" opacity="0.9">✦</text>
+</svg>
